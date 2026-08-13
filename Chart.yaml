@@ -1,0 +1,23 @@
+apiVersion: v2
+name: autoshift-showroom-deploy
+description: >-
+  Lab environment for the "Getting to know AutoShift" Showroom workshop.
+  Deployed by the RHDP ocp4_workload_field_content role, which creates an
+  ArgoCD Application pointing at this chart.
+type: application
+version: 0.1.0
+appVersion: "1.0"
+
+# NOTE ON STRUCTURE
+#
+# This is an app-of-apps chart (field_content README, Pattern 1). It does NOT
+# declare showroom-single-pod as a Helm dependency, deliberately.
+#
+# The field_content role injects `deployer.domain` and `deployer.apiUrl` at the
+# TOP LEVEL of the values it passes to this chart. Helm scopes a subchart's
+# values under the subchart's own key, so a dependency would not see them, and
+# values.yaml cannot forward one value to another.
+#
+# Templating a child ArgoCD Application instead lets us read .Values.deployer.*
+# and pass it down explicitly. That is why showroom-single-pod is referenced as
+# a chart in templates/showroom-application.yaml rather than as a dependency.

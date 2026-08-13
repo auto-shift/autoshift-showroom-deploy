@@ -1,0 +1,66 @@
+---
+# =============================================================================
+# Lab environment for "Getting to know AutoShift"
+# =============================================================================
+# Values marked INJECTED are supplied automatically by the field_content role
+# at deploy time. Do not set them here.
+# =============================================================================
+
+# INJECTED by ocp4_workload_field_content. Present here only so `helm template`
+# works locally. The role overwrites both at deploy time.
+deployer:
+  domain: apps.cluster-example.sandbox.opentlc.com
+  apiUrl: https://api.cluster-example.sandbox.opentlc.com:6443
+
+showroom:
+  # Namespace the Showroom pod runs in.
+  namespace: showroom
+
+  # Chart that actually deploys Showroom. Pinned deliberately: an unpinned
+  # targetRevision means the lab can change under you between orders.
+  chartRepo: https://rhpds.github.io/showroom-deployer
+  chartName: showroom-single-pod
+  chartVersion: "1.3.4"
+
+  # Theme bundle. `latest` tracks the current PatternFly 6 theme. The older
+  # rh-one-2025 tag predates that rewrite; do not use it.
+  uiBundle: https://github.com/rhpds/rhdp_showroom_theme/releases/download/latest/ui-bundle.zip
+
+content:
+  title: Getting to know AutoShift
+  # The Antora content repo. Separate from this one on purpose: content changes
+  # when the lab is edited, this chart changes when the environment changes.
+  repoUrl: https://github.com/auto-shift/autoshift-showroom.git
+  repoRef: main
+  antoraPlaybook: site.yml
+
+terminal:
+  enabled: true
+  # The lab requires cluster-admin from the terminal. Modules 1 to 10 install
+  # operators, create namespaces, and drive ACM policy.
+  #
+  # This grants cluster-admin to the Showroom ServiceAccount, and the Showroom
+  # route is UNAUTHENTICATED. Anyone with the URL gets an admin shell. That is
+  # the standard RHDP model, where the GUID in the hostname is the credential.
+  # Set to false for a read-only guide with no cluster access.
+  clusterAdmin: true
+
+# AWS sandbox credentials for Module 3, which provisions a spoke cluster.
+#
+# These reach the guide as Showroom user_data, which Antora exposes as AsciiDoc
+# attributes ({aws_access_key_id} and friends). They are therefore rendered into
+# the guide HTML, which is served without authentication. Supply them from
+# AgnosticV via ocp4_workload_field_content_helm_values, never commit them here.
+#
+# Leave empty to deploy the lab without the Module 3 AWS exercises.
+aws:
+  accessKeyId: ""
+  secretAccessKey: ""
+  region: us-east-1
+  baseDomain: ""
+
+# Pre-create the namespace Module 3 puts the aws-creds secret into, so the
+# learner's `oc create namespace` is idempotent rather than a first hurdle.
+clusterInstallSecrets:
+  createNamespace: true
+  namespace: cluster-install-secrets

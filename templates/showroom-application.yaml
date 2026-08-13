@@ -1,0 +1,66 @@
+{{- /*
+Child ArgoCD Application that deploys Showroom itself.
+
+Templated rather than declared as a Helm dependency so that the values the
+field_content role injects at the top level (deployer.domain) can be forwarded
+into the subchart's own value tree. See the note in Chart.yaml.
+*/ -}}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: autoshift-showroom
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    # Deploy after the RBAC and namespace in wave 0, so the ServiceAccount this
+    # chart binds already has its ClusterRoleBinding when the pod starts.
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    demo.redhat.com/application: autoshift-showroom
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.showroom.chartRepo | quote }}
+    chart: {{ .Values.showroom.chartName | quote }}
+    targetRevision: {{ .Values.showroom.chartVersion | quote }}
+    helm:
+      values: |
+        guid: {{ .Release.Name | quote }}
+
+        deployer:
+          domain: {{ .Values.deployer.domain | quote }}
+
+        ui:
+          bundle:
+            url: {{ .Values.showroom.uiBundle | quote }}
+
+        content:
+          title: {{ .Values.content.title | quote }}
+          repoUrl: {{ .Values.content.repoUrl | quote }}
+          repoRef: {{ .Values.content.repoRef | quote }}
+          antoraPlaybook: {{ .Values.content.antoraPlaybook | quote }}
+          {{- /*
+            user_data becomes AsciiDoc attributes in the rendered guide.
+            Only emitted when credentials are actually supplied, so a lab
+            ordered without an AWS sandbox renders the placeholder values
+            from the content repo's antora.yml instead.
+          */}}
+          {{- if and .Values.aws.accessKeyId .Values.aws.secretAccessKey }}
+          user_data: |
+            aws_access_key_id: {{ .Values.aws.accessKeyId }}
+            aws_secret_access_key: {{ .Values.aws.secretAccessKey }}
+            aws_region: {{ .Values.aws.region }}
+            aws_base_domain: {{ .Values.aws.baseDomain | default .Values.deployer.domain }}
+          {{- end }}
+
+        terminal:
+          setup: {{ .Values.terminal.enabled | ternary "\"true\"" "\"false\"" }}
+
+  destination:
+    namespace: {{ .Values.showroom.namespace }}
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: false
+    syncOptions:
+      - CreateNamespace=true

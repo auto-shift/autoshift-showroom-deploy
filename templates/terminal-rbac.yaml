@@ -1,0 +1,37 @@
+{{- if .Values.terminal.clusterAdmin }}
+{{- /*
+The lab's terminal needs cluster-admin: modules 1 to 10 bootstrap ACM and
+OpenShift GitOps, create namespaces, install operators, and drive ACM policy.
+
+The Showroom ServiceAccount is created by the child chart. Binding a subject
+that does not exist yet is valid, and sync-wave 0 puts this in place before the
+Showroom pod starts.
+
+Read the warning in values.yaml before disabling authentication expectations:
+the Showroom route is unauthenticated, so this grant means anyone with the URL
+has an admin shell on the cluster.
+*/ -}}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.showroom.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: autoshift-showroom-terminal-admin
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    demo.redhat.com/application: autoshift-showroom
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: showroom
+    namespace: {{ .Values.showroom.namespace }}
+{{- end }}
