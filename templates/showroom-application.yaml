@@ -52,8 +52,33 @@ spec:
             aws_base_domain: {{ .Values.aws.baseDomain | default .Values.deployer.domain }}
           {{- end }}
 
+        {{- /*
+          showroom-single-pod enables THREE terminal tabs by default:
+          terminal ("Terminal 1"), second_terminal_tab ("Terminal 2") and
+          wetty ("Login Terminal 1"). Setting only `terminal` leaves the other
+          two on, which is why the lab showed a row of terminals.
+
+          The lab needs exactly 1. Every toggle is set explicitly rather than
+          left to the chart's defaults.
+        */}}
         terminal:
           setup: {{ .Values.terminal.enabled | ternary "\"true\"" "\"false\"" }}
+          display_name: {{ .Values.terminal.displayName | quote }}
+
+        second_terminal_tab:
+          setup: "false"
+
+        stacked_terminals:
+          setup: "false"
+
+        wetty:
+          setup: {{ .Values.terminal.wetty | ternary "\"true\"" "\"false\"" }}
+
+        novnc:
+          setup: "false"
+
+        ocpconsole:
+          setup: {{ .Values.ocpConsoleTab | ternary "\"true\"" "\"false\"" }}
 
   destination:
     namespace: {{ .Values.showroom.namespace }}

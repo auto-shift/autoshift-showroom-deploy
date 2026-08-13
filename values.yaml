@@ -36,6 +36,13 @@ content:
 
 terminal:
   enabled: true
+  displayName: Terminal
+
+  # showroom-single-pod turns on 3 terminal tabs by default (terminal,
+  # second_terminal_tab and wetty). The chart template disables the ones this
+  # lab does not use, so only 1 tab appears. Set this true if you also want the
+  # separate wetty "Login Terminal".
+  wetty: false
   # The lab requires cluster-admin from the terminal. Modules 1 to 10 install
   # operators, create namespaces, and drive ACM policy.
   #
@@ -58,6 +65,11 @@ aws:
   secretAccessKey: ""
   region: us-east-1
   baseDomain: ""
+
+# Embed the OpenShift console as a tab. Off by default: the lab drives the
+# cluster from the terminal, and the embedded console needs its own bearer
+# token wiring.
+ocpConsoleTab: false
 
 # Pre-create the namespace Module 3 puts the aws-creds secret into, so the
 # learner's `oc create namespace` is idempotent rather than a first hurdle.
